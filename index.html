@@ -166,7 +166,9 @@ nav.tabs a span{display:block;font-size:18px;line-height:1.2}
   <div class="panel">
     <h2>Paie et solde</h2>
     <div class="grid2">
-      <div><label for="payday">Jour où commence ta période (jour de paie)</label><input id="payday" type="number" min="1" max="31"></div>
+      <div><label for="payMode">Jour de paie (début de ta période)</label><select id="payMode"><option value="ouvre">Dernier jour ouvré du mois</option><option value="fixe">Jour fixe du mois</option></select>
+        <div id="paydayW" style="margin-top:8px"><label for="payday">Jour fixe</label><input id="payday" type="number" min="1" max="31"></div>
+        <p class="small mute" id="payNext" style="margin:6px 0 0"></p></div>
       <div><label for="balIn">Mon solde aujourd'hui (€)</label><div class="row" style="flex-wrap:nowrap"><input id="balIn" inputmode="decimal" placeholder="Ex. 2 450,00"><button class="ghost" id="balSet">Enregistrer</button></div></div>
     </div>
     <p class="small mute" id="balInfo" style="margin-bottom:0"></p>
@@ -184,7 +186,7 @@ nav.tabs a span{display:block;font-size:18px;line-height:1.2}
         <div><label for="rL">Libellé</label><input id="rL" required></div>
         <div><label for="rK">Mot-clé du relevé</label><input id="rK"></div>
         <div><label for="rA">Montant (€)</label><input id="rA" inputmode="decimal" required></div>
-        <div><label for="rD">Jour du mois</label><input id="rD" type="number" min="1" max="31" value="5" required></div>
+        <div><label for="rD">Jour du mois</label><input id="rD" type="number" min="1" max="31" value="5"><label style="display:flex;gap:8px;align-items:center;margin-top:6px;color:var(--ink)"><input type="checkbox" id="rPay" style="width:20px;min-height:20px;flex:none"> Le jour de la paie</label></div>
         <div><label for="rC">Enveloppe</label><select id="rC"></select></div>
         <div style="align-self:end"><button type="submit">Programmer</button></div>
       </form>
@@ -258,7 +260,7 @@ const strip=s=>norm(s).replace(/[0-9]+/g,' ').replace(/\s+/g,' ');
 const kwHit=(raw,kw)=>norm(raw).includes(kw)||(!/\d/.test(kw)&&strip(raw).includes(kw));
 const norm=s=>String(s||'').normalize('NFD').replace(/[̀-ͯ]/g,'').toUpperCase();
 
-const fresh=()=>({budgets:{...DEF_BUDGET},recs:[],rules:[],seuil:3000,payday:28,bal:null});
+const fresh=()=>({budgets:{...DEF_BUDGET},recs:[],rules:[],seuil:3000,payMode:'ouvre',payday:28,bal:null});
 let state={settings:fresh(),months:{}};let db=null,uid=null,mode='local';const S=()=>state.settings;
 let CATS=CATS0.slice();
 function refreshCats(){const s=new Set(CATS0);for(const c of Object.keys(S().budgets))s.add(c);for(const m in state.months)for(const t of state.months[m])if(t.t==='dep'&&t.c)s.add(t.c);CATS=[...s]}
@@ -279,9 +281,16 @@ async function load(){const st=$('#status');
 /* ---------- periods ---------- */
 const P=()=>Math.min(31,Math.max(1,+S().payday||28));
 const clampDay=(y,m,p)=>Math.min(p,new Date(y,m,0).getDate());
-function pStart(s){let [y,m,d]=s.split('-').map(Number);if(d<clampDay(y,m,P())){m--;if(m<1){m=12;y--}}return iso(new Date(y,m-1,clampDay(y,m,P())))}
-function pNext(start){let [y,m]=start.split('-').map(Number);m++;if(m>12){m=1;y++}return iso(new Date(y,m-1,clampDay(y,m,P())))}
-function pPrev(start){let [y,m]=start.split('-').map(Number);m--;if(m<1){m=12;y--}return iso(new Date(y,m-1,clampDay(y,m,P())))}
+/* jours fériés français (fixes + Pâques) */
+function easter(y){const a=y%19,b=Math.floor(y/100),c=y%100,d=Math.floor(b/4),e=b%4,f=Math.floor((b+8)/25),g=Math.floor((b-f+1)/3),h=(19*a+b-d-g+15)%30,i=Math.floor(c/4),k=c%4,l=(32+2*e+2*i-h-k)%7,m=Math.floor((a+11*h+22*l)/451),mo=Math.floor((h+l-7*m+114)/31),da=((h+l-7*m+114)%31)+1;return new Date(y,mo-1,da)}
+const HOL={};
+function holidays(y){if(HOL[y])return HOL[y];const s=new Set(['01-01','05-01','05-08','07-14','08-15','11-01','11-11','12-25'].map(x=>y+'-'+x));const e=easter(y);for(const k of[1,39,50]){const d=new Date(e);d.setDate(d.getDate()+k);s.add(iso(d))}return HOL[y]=s}
+function lastWorkday(y,m){let d=new Date(y,m,0);while(d.getDay()===0||d.getDay()===6||holidays(y).has(iso(d)))d.setDate(d.getDate()-1);return d.getDate()}
+const payMode=()=>S().payMode==='fixe'?'fixe':'ouvre';
+const payDay=(y,m)=>payMode()==='fixe'?clampDay(y,m,P()):lastWorkday(y,m);
+function pStart(s){let [y,m,d]=s.split('-').map(Number);if(d<payDay(y,m)){m--;if(m<1){m=12;y--}}return iso(new Date(y,m-1,payDay(y,m)))}
+function pNext(start){let [y,m]=start.split('-').map(Number);m++;if(m>12){m=1;y++}return iso(new Date(y,m-1,payDay(y,m)))}
+function pPrev(start){let [y,m]=start.split('-').map(Number);m--;if(m<1){m=12;y--}return iso(new Date(y,m-1,payDay(y,m)))}
 const pEnd=st=>addDays(pNext(st),-1);
 const pLabel=st=>`du ${fmtD(st)} au ${fmtD(pEnd(st))} ${pEnd(st).slice(0,4)}`;
 const allTx=()=>{const o=[];for(const m in state.months)for(const t of state.months[m])o.push(t);return o};
@@ -291,7 +300,7 @@ const isExc=t=>t.t==='dep'&&t.a>=(+S().seuil||Infinity);
 function spentBy(list){const o={};for(const c of CATS)o[c]=0;for(const t of list)if(t.t==='dep')o[t.c]=(o[t.c]||0)+t.a;return o}
 function periodsWithData(){const s=new Set(allTx().map(t=>pStart(t.d)));s.add(pStart(today()));return [...s].sort().reverse()}
 function balanceToday(){const b=S().bal;if(!b)return null;const t=today();return b.v+allTx().filter(x=>x.d>b.d&&x.d<=t).reduce((s,x)=>s+signed(x),0)}
-function recDates(r,a,b){const out=[];let [y,m]=a.split('-').map(Number);for(let i=0;i<2;i++){const d=iso(new Date(y,m-1,clampDay(y,m,+r.j||1)));if(d>=a&&d<=b)out.push(d);m++;if(m>12){m=1;y++}}return out}
+function recDates(r,a,b){const out=[];let [y,m]=a.split('-').map(Number);for(let i=0;i<2;i++){const d=iso(new Date(y,m-1,r.j==='paie'?payDay(y,m):clampDay(y,m,+r.j||1)));if(d>=a&&d<=b)out.push(d);m++;if(m>12){m=1;y++}}return out}
 function recState(st){const en=pEnd(st),tx=txIn(st,en);return S().recs.filter(r=>r.on!==false).map(r=>{const kw=norm(r.kw||r.l);const hit=tx.some(t=>(r.t||'dep')===(t.t)&&kwHit(t.r||t.l,kw));return{...r,t:r.t||'dep',date:recDates(r,st,en)[0]||null,done:hit}})}
 
 /* forecast for the current period */
@@ -443,15 +452,17 @@ $('#bCopy').addEventListener('click',async()=>{try{await navigator.clipboard.wri
 
 /* ---------- réglages ---------- */
 function renderSettings(){
-  $('#payday').value=P();$('#seuil').value=S().seuil;const b=S().bal;const bt=balanceToday();
+  $('#payMode').value=payMode();$('#payday').value=P();$('#paydayW').style.display=payMode()==='fixe'?'':'none';
+  {let st=pStart(today());const nx=[];for(let i=0;i<3;i++){st=pNext(st);nx.push(pd(st).toLocaleDateString('fr-FR',{weekday:'short',day:'numeric',month:'short'}))}$('#payNext').textContent='Prochaines paies : '+nx.join(' · ')+' — période en cours '+pLabel(pStart(today()))}$('#seuil').value=S().seuil;const b=S().bal;const bt=balanceToday();
   $('#balInfo').textContent=b?`Solde de référence : ${E(b.v)} le ${fmtD(b.d)}${b.src==='import'?' (relevé importé)':' (saisi)'} · solde estimé aujourd'hui : ${E(bt)}.`:'Aucun solde connu : importe un relevé avec la colonne Solde ou saisis-le.';
   const {avg,n}=averages(+$('#avgN').value);const B=S().budgets;const tb=CATS.filter(c=>c!==HORS).reduce((s,c)=>s+(+B[c]||0),0);
   $('#budT').innerHTML=`<thead><tr><th>Enveloppe</th><th class="n">Moyenne (${n})</th><th>Budget</th><th></th></tr></thead><tbody>${CATS.map(c=>`<tr><td>${esc(ic(c))}</td><td class="n">${E0(avg[c])}</td><td><input data-c="${esc(c)}" inputmode="decimal" value="${esc(B[c]||0)}" style="max-width:120px"></td><td><button class="ghost mini" data-use="${esc(c)}" data-v="${Math.round(avg[c])}">Prendre la moyenne</button></td></tr>`).join('')}<tr><td><b>Total (hors travaux)</b></td><td></td><td><b>${E0(tb)}</b></td><td></td></tr></tbody>`;
   const opts=c=>CATS.map(x=>`<option${x===c?' selected':''}>${esc(x)}</option>`).join('');
   $('#rC').innerHTML=opts($('#rC').value||'Prêts');$('#ruC').innerHTML=opts($('#ruC').value||'Maison & divers');
-  const R=S().recs;$('#recT').innerHTML=R.length?`<thead><tr><th>Libellé</th><th>Mot-clé</th><th>Jour</th><th>Enveloppe</th><th class="n">Montant</th><th></th></tr></thead><tbody>${R.map((r,i)=>`<tr><td>${esc(r.l)}</td><td>${esc(r.kw)}</td><td>${esc(r.j)}</td><td>${esc((r.t||'dep')==='rev'?'Revenu':r.c)}</td><td class="n ${(r.t||'dep')==='rev'?'ok':''}">${(r.t||'dep')==='rev'?'+':'−'}${E(r.a)}</td><td><button class="danger mini" data-del="${i}">Supprimer</button></td></tr>`).join('')}</tbody>`:'<tr><td class="mute">Aucune récurrente.</td></tr>';
+  const R=S().recs;$('#recT').innerHTML=R.length?`<thead><tr><th>Libellé</th><th>Mot-clé</th><th>Jour</th><th>Enveloppe</th><th class="n">Montant</th><th></th></tr></thead><tbody>${R.map((r,i)=>`<tr><td>${esc(r.l)}</td><td>${esc(r.kw)}</td><td>${esc(r.j==='paie'?'jour de paie':r.j)}</td><td>${esc((r.t||'dep')==='rev'?'Revenu':r.c)}</td><td class="n ${(r.t||'dep')==='rev'?'ok':''}">${(r.t||'dep')==='rev'?'+':'−'}${E(r.a)}</td><td><button class="danger mini" data-del="${i}">Supprimer</button></td></tr>`).join('')}</tbody>`:'<tr><td class="mute">Aucune récurrente.</td></tr>';
   $('#ruL').innerHTML=S().rules.map((r,i)=>`<div class="row" style="justify-content:space-between;align-items:center;border-bottom:1px solid var(--line);padding:8px 0"><span>« ${esc(r.k)} » → ${esc(r.c)}</span><span class="row" style="gap:8px"><button class="ghost mini" data-apply="${i}">Appliquer à l'historique</button><button class="danger mini" data-rdel="${i}">Supprimer</button></span></div>`).join('')||'<p class="small mute">Aucune règle.</p>';
   renderImpS()}
+$('#payMode').addEventListener('change',e=>{S().payMode=e.target.value;persist('settings');renderAll()});
 $('#payday').addEventListener('change',e=>{const v=Math.round(num(e.target.value));if(v>=1&&v<=31){S().payday=v;persist('settings');renderAll()}});
 $('#seuil').addEventListener('change',e=>{const v=num(e.target.value);if(v>0){S().seuil=v;persist('settings');renderAll()}});
 $('#avgN').addEventListener('change',renderSettings);
@@ -459,15 +470,15 @@ $('#balSet').addEventListener('click',()=>{const v=num($('#balIn').value);if(v==
 $('#budT').addEventListener('change',e=>{const c=e.target.dataset.c;if(!c)return;const v=num(e.target.value);if(v===null||v<0){toast('Montant invalide');return}S().budgets[c]=v;persist('settings');renderAll()});
 $('#budT').addEventListener('click',e=>{const b=e.target.closest('[data-use]');if(!b)return;S().budgets[b.dataset.use]=+b.dataset.v;persist('settings');renderAll()});
 $('#recF').addEventListener('submit',e=>{e.preventDefault();const a=num($('#rA').value);if(!a){toast('Montant invalide');return}const l=$('#rL').value.trim();
-  S().recs.push({id:uidGen(),t:$('#rT').value,l,kw:norm($('#rK').value.trim()||l),a:Math.abs(a),j:Math.min(31,Math.max(1,+$('#rD').value||1)),c:$('#rT').value==='rev'?'Revenus':$('#rC').value,on:true});persist('settings');e.target.reset();$('#rD').value=5;renderAll();toast('Récurrente programmée')});
+  S().recs.push({id:uidGen(),t:$('#rT').value,l,kw:norm($('#rK').value.trim()||l),a:Math.abs(a),j:$('#rPay').checked?'paie':Math.min(31,Math.max(1,+$('#rD').value||1)),c:$('#rT').value==='rev'?'Revenus':$('#rC').value,on:true});persist('settings');e.target.reset();$('#rD').value=5;renderAll();toast('Récurrente programmée')});
 $('#recT').addEventListener('click',e=>{const b=e.target.closest('[data-del]');if(!b)return;const old=S().recs.slice();S().recs.splice(+b.dataset.del,1);persist('settings');renderAll();toast('Récurrente supprimée',()=>{S().recs=old;persist('settings');renderAll()})});
 const keyOf=l=>{let k=norm(l).replace(/^(PAIEMENT (CB|PSC) \d{4} |PRLV SEPA |VIR (SEPA |INST )?)/,'');if(k.startsWith('ECH PRET'))return k.split(' ').slice(0,6).join(' ');return k.replace(/\b(CARTE|KIR|KIP|REFERENCE)\b.*$/,'').replace(/[0-9*\/.-]+/g,' ').replace(/\s+/g,' ').trim().split(' ').slice(0,3).join(' ')};
 let sugs=[];
 $('#recDet').addEventListener('click',()=>{const g={};let st=pStart(today());const ms=new Set();
   for(let i=0;i<6;i++){st=pPrev(st);for(const t of txIn(st,pEnd(st))){if(t.t==='int')continue;const k=keyOf(t.r||t.l);if(k.length<3)continue;const id=t.t+'|'+k;(g[id]=g[id]||{t:t.t,k,ps:new Set(),as:[],ds:[],c:t.c}).ps.add(st);g[id].as.push(t.a);g[id].ds.push(+t.d.slice(8))}}
   const have=S().recs.map(r=>norm(r.kw));const med=a=>{const s=a.slice().sort((x,y)=>x-y);return s[Math.floor(s.length/2)]};
-  sugs=Object.values(g).filter(x=>x.ps.size>=4&&x.as.length<=x.ps.size*1.5&&(Math.max(...x.as)-Math.min(...x.as))<=Math.max(5,med(x.as)*.6)&&!have.includes(x.k)).map(x=>({t:x.t,l:x.k[0]+x.k.slice(1).toLowerCase(),kw:x.k,a:Math.round(med(x.as)*100)/100,j:med(x.ds),c:x.t==='rev'?'Revenus':x.c})).sort((a,b)=>b.a-a.a);
-  $('#recSug').innerHTML=sugs.length?`<table class="stack"><thead><tr><th>Mot-clé</th><th>Jour</th><th>Enveloppe</th><th class="n">Montant</th><th></th></tr></thead><tbody>${sugs.map((s,i)=>`<tr><td>${esc(s.kw)}</td><td>${esc(s.j)}</td><td>${esc(s.t==='rev'?'Revenu':s.c)}</td><td class="n ${s.t==='rev'?'ok':''}">${s.t==='rev'?'+':'−'}${E(s.a)}</td><td><button class="mini" data-sug="${i}">Ajouter</button></td></tr>`).join('')}</tbody></table><p class="small mute">Les opérations dont le montant varie beaucoup (courses, etc.) sont écartées. Vérifie chaque montant avant d'ajouter.</p>`:'Aucune nouvelle récurrente trouvée.'});
+  sugs=Object.values(g).filter(x=>x.ps.size>=4&&x.as.length<=x.ps.size*1.5&&(Math.max(...x.as)-Math.min(...x.as))<=Math.max(5,med(x.as)*.6)&&!have.includes(x.k)).map(x=>({t:x.t,l:x.k[0]+x.k.slice(1).toLowerCase(),kw:x.k,a:Math.round(med(x.as)*100)/100,j:x.t==='rev'&&med(x.ds)>=26?'paie':med(x.ds),c:x.t==='rev'?'Revenus':x.c})).sort((a,b)=>b.a-a.a);
+  $('#recSug').innerHTML=sugs.length?`<table class="stack"><thead><tr><th>Mot-clé</th><th>Jour</th><th>Enveloppe</th><th class="n">Montant</th><th></th></tr></thead><tbody>${sugs.map((s,i)=>`<tr><td>${esc(s.kw)}</td><td>${esc(s.j==='paie'?'jour de paie':s.j)}</td><td>${esc(s.t==='rev'?'Revenu':s.c)}</td><td class="n ${s.t==='rev'?'ok':''}">${s.t==='rev'?'+':'−'}${E(s.a)}</td><td><button class="mini" data-sug="${i}">Ajouter</button></td></tr>`).join('')}</tbody></table><p class="small mute">Les opérations dont le montant varie beaucoup (courses, etc.) sont écartées. Vérifie chaque montant avant d'ajouter.</p>`:'Aucune nouvelle récurrente trouvée.'});
 $('#recSug').addEventListener('click',e=>{const b=e.target.closest('[data-sug]');if(!b)return;S().recs.push({id:uidGen(),...sugs[+b.dataset.sug],on:true});persist('settings');b.disabled=true;b.textContent='Ajoutée';renderAll()});
 
 /* ---------- import ---------- */
