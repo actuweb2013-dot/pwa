@@ -1,4 +1,4 @@
-MA PAIE, MON SOLDE — version PWA (application installable)
+SOLDE+ — version PWA (application installable)
 
 Contenu
   index.html            l'application
@@ -9,7 +9,7 @@ Contenu
 Mettre l'app en ligne (une seule fois, gratuit)
 Une PWA doit être servie en HTTPS. Le plus simple :
   1. Va sur https://app.netlify.com/drop
-  2. Glisse-dépose le dossier « ma-paie-pwa » (décompressé).
+  2. Glisse-dépose le dossier « solde-plus » (décompressé).
   3. Netlify te donne une adresse https://xxxx.netlify.app : c'est ton app.
   (GitHub Pages ou Cloudflare Pages fonctionnent aussi.)
 

@@ -5,13 +5,13 @@
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="theme-color" content="#0b1f4b">
 <link rel="manifest" href="manifest.webmanifest">
-<link rel="icon" href="icons/icon-192.png">
+<link rel="icon" href="icons/favicon-64.png">
 <link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
-<meta name="apple-mobile-web-app-title" content="Ma paie">
-<title>Ma paie, mon solde</title>
+<meta name="apple-mobile-web-app-title" content="Solde+">
+<title>Solde+</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Red+Hat+Display:wght@700;800&family=Red+Hat+Text:wght@400;500;700&display=swap" rel="stylesheet">
 <style>
@@ -106,8 +106,11 @@ nav.tabs a span{display:block;font-size:18px;line-height:1.2}
 .prog{height:10px;background:var(--line);border-radius:5px;overflow:hidden;display:flex;margin-top:12px}
 .prog i{display:block;height:100%}
 .rl{list-style:none;margin:8px 0 0;padding:0}
-.rl li{display:grid;grid-template-columns:52px minmax(0,1fr) auto;gap:12px;align-items:center;padding:10px 0;border-bottom:1px solid var(--line)}
-.rl li.past{opacity:.6}
+.rl li{display:grid;grid-template-columns:30px 52px minmax(0,1fr) auto;gap:12px;align-items:center;padding:10px 0;border-bottom:1px solid var(--line)}
+.rl li.past{opacity:.6}.rl li.past:has(input[data-amt]){opacity:1}
+.rl input[type=checkbox]{width:26px;height:26px;min-height:26px;margin:0;accent-color:var(--ok);cursor:pointer}
+.rl input[type=checkbox]:disabled{cursor:default}
+.rl input[data-amt]{width:112px;min-height:36px;padding:4px 8px;text-align:right;font-weight:700}
 .dp{border:1px solid var(--line);border-radius:10px;text-align:center;line-height:1.1;padding:6px 0;font-size:12px;color:var(--mute)}
 .dp b{display:block;font:700 18px "Red Hat Display",sans-serif;color:var(--ink)}
 .st{font-size:12px;border-radius:6px;padding:1px 7px;white-space:nowrap}
@@ -125,13 +128,13 @@ nav.tabs a span{display:block;font-size:18px;line-height:1.2}
 <script>new MutationObserver(()=>{for(const c of document.querySelectorAll('.stack td:not([data-l])')){let i=0,p=c;while(p=p.previousElementSibling)i+=p.colSpan;c.dataset.l=c.closest('table').rows[0].cells[i]?.textContent||''}}).observe(document,{childList:true,subtree:true})</script>
 </head>
 <body>
-<div id="lock" aria-live="polite"><h2 style="color:#fff;margin:0">🔒 Ma paie, mon solde</h2><p id="lockMsg">Chargement…</p><div class="dots" id="lockDots"></div><div class="pad" id="lockPad" hidden></div><button class="lk" id="lockForgot" hidden>Code oublié ?</button></div>
+<div id="lock" aria-live="polite"><img src="icons/favicon-64.png" alt="" width="72" height="72" style="border-radius:18px"><h2 style="color:#fff;margin:0">🔒 Solde+</h2><p id="lockMsg">Chargement…</p><div class="dots" id="lockDots"></div><div class="pad" id="lockPad" hidden></div><button class="lk" id="lockForgot" hidden>Code oublié ?</button></div>
 <div id="detail" role="dialog" aria-modal="true" aria-labelledby="dtT"><div class="box" id="dtBox"></div></div>
 <nav class="tabs"><a href="#periode"><span>📅</span>Période</a><a href="#operations"><span>🧾</span>Opérations</a><a href="#bilan"><span>📊</span>Bilan</a><a href="#reglages"><span>⚙️</span>Réglages</a></nav>
 
 <section id="periode">
   <div class="band"><div class="wrap">
-    <div class="top"><h1>Ma paie, mon solde</h1><div class="row" style="gap:10px;align-items:center"><div id="status">Chargement…</div><button id="installBtn">Installer</button></div></div>
+    <div class="top"><h1 style="display:flex;align-items:center;gap:10px"><img src="icons/favicon-64.png" alt="" width="32" height="32" style="border-radius:8px">Solde+</h1><div class="row" style="gap:10px;align-items:center"><div id="status">Chargement…</div><button id="installBtn">Installer</button></div></div>
     <div class="hero">
       <div id="heroTxt"></div>
       <div class="fig" id="fig"><svg id="chart" role="img" aria-label="Évolution du solde sur la période de paie"></svg></div>
@@ -306,8 +309,8 @@ const isVar=r=>r.var===true||(r.var===undefined&&(r.t||'dep')==='rev'&&r.j==='pa
 /* montant estimé d'une récurrente variable : moyenne des 3 derniers montants réellement passés */
 function recEstimate(r,before){const kw=norm(r.kw||r.l),t0=r.t||'dep';const h=allTx().filter(t=>t.t===t0&&t.d<before&&kwHit(t.r||t.l,kw)).sort((a,b)=>b.d.localeCompare(a.d)).slice(0,3);return h.length?Math.round(h.reduce((s,t)=>s+t.a,0)/h.length*100)/100:r.a}
 function recState(st){const en=pEnd(st),tx=txIn(st,en);return S().recs.filter(r=>r.on!==false).map(r=>{const kw=norm(r.kw||r.l),t0=r.t||'dep';const hits=tx.filter(t=>t0===t.t&&kwHit(t.r||t.l,kw));
-  const done=hits.length>0;const v=isVar(r);const a=done?Math.round(hits.reduce((s,t)=>s+t.a,0)*100)/100:(v?recEstimate(r,st):r.a);
-  return{...r,t:t0,a,prevu:r.a,est:!done&&v,varies:v,date:recDates(r,st,en)[0]||null,done}})}
+  const done=hits.length>0;const v=isVar(r);const key=r.id||norm(r.kw||r.l);const manual=done&&hits.every(h=>h.s==='manuel'&&h.recId===key);const a=done?Math.round(hits.reduce((s,t)=>s+t.a,0)*100)/100:(v?recEstimate(r,st):r.a);
+  return{...r,key,manual,t:t0,a,prevu:r.a,est:!done&&v,varies:v,date:recDates(r,st,en)[0]||null,done}})}
 
 /* forecast for the current period */
 function forecast(){
@@ -375,7 +378,7 @@ function renderRecViz(st,en,t){
   const span=Math.max(1,(pd(en)-pd(st))/864e5);const pos=d=>Math.min(100,Math.max(0,(pd(d)-pd(st))/864e5/span*100));
   const mx=Math.max(...all.map(r=>r.a));const size=a=>Math.round(10+18*Math.sqrt(a/mx));
   const tp=t>=st&&t<=en?pos(t):null;
-  const status=r=>r.done?`<span class="st ok">${r.t==='rev'?'Reçu':'Passé'}</span>`:r.date<=t?`<span class="st risk">Pas encore vu</span>`:`<span class="st up">Dans ${Math.round((pd(r.date)-pd(t))/864e5)} j</span>`;
+  const status=r=>r.manual?`<span class="st ok">Validé à la main</span>`:r.done?`<span class="st ok">${r.t==='rev'?'Reçu':'Passé'}</span>`:r.date<=t?`<span class="st risk">Pas encore vu</span>`:`<span class="st up">Dans ${Math.round((pd(r.date)-pd(t))/864e5)} j</span>`;
   const byC={};for(const r of dep)byC[r.c]=(byC[r.c]||0)+r.a;const cs=Object.entries(byC).sort((a,b)=>b[1]-a[1]);const cmax=cs.length?cs[0][1]:1;
   $('#upcoming').innerHTML=`<h3>Récurrentes de la période</h3>
    <div class="kpis"><div class="kpi">Prélèvements prévus<b>${E0(dTot)}</b></div><div class="kpi">Déjà passés<b>${E0(dDone)}</b></div><div class="kpi">Encore à venir<b class="${dUp+dLate>0?'':'ok'}">${E0(dUp+dLate)}</b></div>${rev.length?`<div class="kpi">Revenus récurrents<b class="ok">${E0(sum(rev))}</b></div>`:''}</div>
@@ -386,9 +389,22 @@ function renderRecViz(st,en,t){
     ${all.map(r=>{const z=size(r.a);return `<div class="mk ${r.t==='rev'?'rev ':''}${r.done?'done':r.date<=t?'late':''}" style="left:${pos(r.date)}%;width:${z}px;height:${z}px" title="${esc(fmtD(r.date)+' · '+r.l+' · '+E(r.a))}"></div>`}).join('')}
     <div class="ed" style="left:0">${esc(fmtD(st))}</div><div class="ed" style="right:0">${esc(fmtD(en))}</div></div>
    <div class="legend small mute" style="display:flex;flex-wrap:wrap;gap:12px"><span>● plein : passé</span><span>○ vide : à venir</span><span class="risk">● pas encore vu</span><span class="ok">○ revenu</span><span>taille = montant</span></div>
-   <ul class="rl">${all.map(r=>`<li class="${r.done?'past':''}"><div class="dp"><b>${esc(pd(r.date).getDate())}</b>${esc(pd(r.date).toLocaleDateString('fr-FR',{month:'short'}))}</div><div><div>${esc(r.l)}</div><div class="small mute">${esc(r.t==='rev'?'Revenu':ic(r.c))} · ${status(r)}</div></div><div class="${r.t==='rev'?'ok':''}" style="font-weight:700;white-space:nowrap;text-align:right">${r.est?'≈ ':''}${r.t==='rev'?'+':'−'}${E(r.a)}${r.est?'<div class="small mute" style="font-weight:400">estimation</div>':r.done&&r.varies&&Math.abs(r.a-r.prevu)>=.01?'<div class="small mute" style="font-weight:400">montant réel</div>':''}</div></li>`).join('')}</ul>
+   <p class="small mute" style="margin:14px 0 0">Coche une ligne quand l'opération est passée sur ton compte : pas besoin de réimporter. Le prochain import la remplacera par l'opération de la banque.</p>
+   <ul class="rl">${all.map(r=>`<li class="${r.done?'past':''}"><input type="checkbox" data-rec="${esc(r.key)}" ${r.done?'checked':''} ${r.done&&!r.manual?'disabled title="Retrouvé sur le relevé bancaire"':''} aria-label="${esc((r.t==='rev'?'Reçu : ':'Débité : ')+r.l)}"><div class="dp"><b>${esc(pd(r.date).getDate())}</b>${esc(pd(r.date).toLocaleDateString('fr-FR',{month:'short'}))}</div><div><div>${esc(r.l)}</div><div class="small mute">${esc(r.t==='rev'?'Revenu':ic(r.c))} · ${status(r)}</div></div>${r.manual?`<div style="text-align:right"><input data-amt="${esc(r.key)}" inputmode="decimal" value="${esc(String(r.a).replace('.',','))}" aria-label="Montant réel"><div class="small mute">€ · modifiable</div></div>`:`<div class="${r.t==='rev'?'ok':''}" style="font-weight:700;white-space:nowrap;text-align:right">${r.est?'≈ ':''}${r.t==='rev'?'+':'−'}${E(r.a)}${r.est?'<div class="small mute" style="font-weight:400">estimation</div>':r.done&&r.varies&&Math.abs(r.a-r.prevu)>=.01?'<div class="small mute" style="font-weight:400">montant réel</div>':''}</div>`}</li>`).join('')}</ul>
    ${cs.length>1?`<h3 style="margin-top:18px">Où vont tes charges fixes</h3>${cs.map(([c,v])=>`<div class="hb"><span>${esc(ic(c))}</span><div class="b" style="width:${v/cmax*100}%"></div><b style="white-space:nowrap">${E0(v)}</b></div>`).join('')}`:''}`;
 }
+/* ---------- validation manuelle d'une récurrente ---------- */
+function manualTxFor(key,st){const en=pEnd(st);for(const m in state.months){const t=state.months[m].find(x=>x.recId===key&&x.s==='manuel'&&x.d>=st&&x.d<=en);if(t)return{t,m}}return null}
+$('#upcoming').addEventListener('change',e=>{const st=pStart(today());
+  const cb=e.target.closest('input[data-rec]');
+  if(cb){const key=cb.dataset.rec;const R=recState(st).find(x=>x.key===key);const r=S().recs.find(x=>(x.id||norm(x.kw||x.l))===key);if(!R||!r)return;
+    if(cb.checked){const t0=today(),anc=S().bal;const d=R.date&&R.date<=t0&&R.date>=st&&(!anc||R.date>anc.d)?R.date:t0;const m=d.slice(0,7);
+      const tx={id:uidGen(),d,l:r.l,r:norm(r.kw||r.l),a:R.a,t:R.t,c:R.t==='rev'?'Revenus':r.c,s:'manuel',recId:key};
+      (state.months[m]=state.months[m]||[]).push(tx);persist(m);renderAll();toast(`${R.t==='rev'?'Reçu':'Débité'} : ${r.l} (${E(R.a)})`,()=>{state.months[m]=(state.months[m]||[]).filter(x=>x.id!==tx.id);persist(m);renderAll()})}
+    else{const f=manualTxFor(key,st);if(!f)return;state.months[f.m]=state.months[f.m].filter(x=>x.id!==f.t.id);persist(f.m);renderAll();toast('Validation retirée',()=>{state.months[f.m].push(f.t);persist(f.m);renderAll()})}
+    return}
+  const am=e.target.closest('input[data-amt]');
+  if(am){const v=num(am.value);if(!v||v<=0){toast('Montant invalide');renderAll();return}const f=manualTxFor(am.dataset.amt,st);if(!f)return;f.t.a=Math.round(Math.abs(v)*100)/100;persist(f.m);renderAll();toast('Montant mis à jour')}});
 /* ---------- détail d'une enveloppe ---------- */
 let dtCat=null;
 function openDetail(c){dtCat=c;renderDetail();$('#detail').classList.add('on')}
@@ -527,12 +543,14 @@ function plan(){const cur=pStart(today()),prev=pPrev(cur);const [a,b]=impS==='pr
   const rows=parsed.rows.filter(t=>t.d>=a&&t.d<=b);const by={};for(const t of rows)(by[t.d.slice(0,7)]=by[t.d.slice(0,7)]||[]).push(t);
   return Object.keys(by).sort().map(m=>{const ex=state.months[m]||[];const keys=new Set(ex.filter(x=>x.s==='banque').map(dkey));const fresh=by[m].filter(t=>!keys.has(dkey(t)));
     const man=ex.filter(x=>x.s==='manuel');const rep=new Set();for(const t of fresh){if(t.t!=='dep')continue;const h=man.find(x=>!rep.has(x.id)&&Math.abs(x.a-t.a)<.01&&Math.abs(pd(x.d)-pd(t.d))<=5*864e5);if(h)rep.add(h.id)}
+    for(const t of fresh){const h=allTx().find(x=>x.s==='manuel'&&x.recId&&!rep.has(x.id)&&x.t===t.t&&Math.abs(pd(x.d)-pd(t.d))<=10*864e5&&(()=>{const r=S().recs.find(q=>(q.id||norm(q.kw||q.l))===x.recId);return r&&kwHit(t.r||t.l,norm(r.kw||r.l))})());if(h)rep.add(h.id)}
     return{m,fresh,dup:by[m].length-fresh.length,rep}})}
 function preview(){const p=plan();if(!p.length){$('#impP').innerHTML='<p class="mute">Aucune opération pour cette période dans le fichier.</p>';return}
   const nf=p.reduce((s,x)=>s+x.fresh.length,0),nd=p.reduce((s,x)=>s+x.dup,0),nr=p.reduce((s,x)=>s+x.rep.size,0);const bal=parsed.bal;
-  $('#impP').innerHTML=`<p><b>${nf}</b> nouvelles opérations · ${nd} déjà présentes · ${nr} saisies manuelles remplacées${bal?` · solde du relevé ${E(bal.v)} au ${esc(fmtD(bal.d))}`:''}.</p><button id="impGo"${nf||bal?'':' disabled'}>Importer</button>`;
+  $('#impP').innerHTML=`<p><b>${nf}</b> nouvelles opérations · ${nd} déjà présentes · ${nr} saisies manuelles remplacées${bal?` · solde du relevé ${E(bal.v)} au ${esc(fmtD(bal.d))}`:''}</p><button id="impGo"${nf||bal?'':' disabled'}>Importer</button>`;
   const go=$('#impGo');go&&go.addEventListener('click',async()=>{go.disabled=true;go.textContent='Import en cours…';
-    for(const x of p){state.months[x.m]=(state.months[x.m]||[]).filter(t=>!x.rep.has(t.id)).concat(x.fresh);await persist(x.m)}
+    const repAll=new Set();for(const x of p)for(const id of x.rep)repAll.add(id);const touched=new Set(p.map(x=>x.m));for(const m in state.months)if(state.months[m].some(t=>repAll.has(t.id)))touched.add(m);
+    for(const m of touched)state.months[m]=(state.months[m]||[]).filter(t=>!repAll.has(t.id));for(const x of p)state.months[x.m]=state.months[x.m].concat(x.fresh);for(const m of touched)await persist(m)
     if(bal&&(!S().bal||bal.d>=S().bal.d||S().bal.src==='import')){S().bal=bal;await persist('settings')}
     parsed=null;$('#impF').value='';$('#impP').innerHTML=`<p class="ok">${nf} opérations importées.</p>`;renderAll();toast('Import terminé')})}
 $('#ruF').addEventListener('submit',e=>{e.preventDefault();S().rules.push({k:norm($('#ruK').value.trim()),c:$('#ruC').value});persist('settings');$('#ruK').value='';renderAll();toast('Règle ajoutée')});
@@ -580,7 +598,7 @@ const V=['periode','operations','bilan','reglages'];
 function route(){const v=V.includes(location.hash.slice(1))?location.hash.slice(1):'periode';for(const s of document.querySelectorAll('section'))s.classList.toggle('on',s.id===v);for(const a of document.querySelectorAll('nav.tabs a'))a.classList.toggle('on',a.getAttribute('href')==='#'+v);if(v==='periode')drawChart()}
 function renderAll(){refreshCats();renderPeriode();renderOps();renderBilan();renderSettings();renderDetail();renderPinInfo()}
 /* ---------- sauvegarde ---------- */
-$('#bkOut').addEventListener('click',()=>{const blob=new Blob([JSON.stringify({app:'ma-paie',v:1,date:today(),state})],{type:'application/json'});const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download='ma-paie-sauvegarde-'+today()+'.json';document.body.appendChild(a);a.click();setTimeout(()=>{URL.revokeObjectURL(a.href);a.remove()},1000);toast('Sauvegarde téléchargée')});
+$('#bkOut').addEventListener('click',()=>{const blob=new Blob([JSON.stringify({app:'ma-paie',v:1,date:today(),state})],{type:'application/json'});const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download='solde-plus-sauvegarde-'+today()+'.json';document.body.appendChild(a);a.click();setTimeout(()=>{URL.revokeObjectURL(a.href);a.remove()},1000);toast('Sauvegarde téléchargée')});
 $('#bkIn').addEventListener('change',async e=>{const f=e.target.files[0];if(!f)return;try{const v=JSON.parse(await f.text());if(v.app!=='ma-paie'||!v.state||!v.state.settings)throw 0;const old=state;state=v.state;S().budgets={...DEF_BUDGET,...S().budgets};await persist('settings');renderAll();toast('Sauvegarde du '+(v.date||'?')+' restaurée',()=>{state=old;persist('settings');renderAll()})}catch(err){toast('Fichier de sauvegarde invalide')}e.target.value=''});
 /* ---------- PWA ---------- */
 let deferred=null;

@@ -1,13 +1,13 @@
 {
-  "name": "Ma paie, mon solde",
-  "short_name": "Ma paie",
+  "name": "Solde+",
+  "short_name": "Solde+",
   "description": "Budget d'une paie à l'autre : enveloppes, récurrentes et solde prévu.",
   "lang": "fr",
   "start_url": "./#periode",
   "scope": "./",
   "display": "standalone",
   "orientation": "portrait",
-  "background_color": "#0b1f4b",
+  "background_color": "#00915f",
   "theme_color": "#0b1f4b",
   "icons": [
     {"src": "icons/icon-192.png", "sizes": "192x192", "type": "image/png"},
